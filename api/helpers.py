@@ -72,7 +72,7 @@ _CSP_HEADER_NAME = 'Content-Security-Policy'
 _CSP_SHARED_POLICY_TEMPLATE = (
     "default-src 'self' https://*.cloudflareaccess.com; "
     "object-src 'none'; "
-    "frame-ancestors 'none'; "
+    "frame-ancestors {frame_ancestors}; "
     "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://static.cloudflareinsights.com blob:; "
     "worker-src blob: 'self' https://cdn.jsdelivr.net; "
     "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; "
@@ -88,8 +88,14 @@ _CSP_SHARED_POLICY_TEMPLATE = (
 # dashboard/extension iframes keep working). An operator can widen it, opt-in,
 # via HERMES_WEBUI_CSP_FRAME_EXTRA — e.g. to embed a self-hosted dashboard in an
 # extension tab. This governs what THIS page may embed; it does NOT affect
-# frame-ancestors (who may embed the WebUI), which stays 'none'.
+# frame-ancestors (who may embed the WebUI), which stays 'none' by default.
 _CSP_FRAME_BASE = "'self'"
+# Base frame-ancestors: 'none' by default (the WebUI refuses to be embedded).
+# An operator can allow specific parent origins to embed the WebUI (e.g. an
+# Outio dashboard tab that hosts it in an iframe), opt-in, via
+# HERMES_WEBUI_CSP_FRAME_ANCESTORS — a space-separated http(s) origin allowlist.
+# When set, 'self' is prepended so same-origin framing keeps working too.
+_CSP_FRAME_ANCESTORS_DEFAULT = "'none'"
 
 
 def _valid_csp_extra_connect_source(source: str) -> bool:
@@ -148,6 +154,32 @@ def _csp_frame_src(extra_frame_src: str = "") -> str:
     return f"{_CSP_FRAME_BASE}{extra_frame_src}"
 
 
+def _csp_extra_frame_ancestors() -> str:
+    """Validated parent-origin allowlist from HERMES_WEBUI_CSP_FRAME_ANCESTORS.
+
+    Reuses the frame-src origin shape (http(s), optional wildcard subdomain,
+    optional port). Returns a space-joined origin string, or "" when unset or
+    invalid (fail closed → default 'none').
+    """
+    raw = os.getenv("HERMES_WEBUI_CSP_FRAME_ANCESTORS", "").strip()
+    if not raw:
+        return ""
+    sources = raw.split()
+    if not sources or any(not _valid_csp_extra_frame_source(src) for src in sources):
+        logger.warning("Ignoring invalid HERMES_WEBUI_CSP_FRAME_ANCESTORS value")
+        return ""
+    return " ".join(sources)
+
+
+def _csp_frame_ancestors(allowlist: str = "") -> str:
+    # No allowlist → keep the WebUI unembeddable ('none'). Otherwise permit
+    # same-origin plus the configured parent origins.
+    allowlist = allowlist.strip()
+    if not allowlist:
+        return _CSP_FRAME_ANCESTORS_DEFAULT
+    return f"'self' {allowlist}"
+
+
 def _build_csp_enforced_policy(
     extra_connect_src: str | None = None,
     extra_frame_src: str | None = None,
@@ -159,6 +191,7 @@ def _build_csp_enforced_policy(
     return _CSP_SHARED_POLICY_TEMPLATE.format(
         connect_src=_csp_connect_src(extra_connect_src),
         frame_src=_csp_frame_src(extra_frame_src),
+        frame_ancestors=_csp_frame_ancestors(_csp_extra_frame_ancestors()),
     )
 
 
