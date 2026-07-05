@@ -2276,9 +2276,21 @@ const _SKINS=[
   {name:'Geist Contrast', value:'geist-contrast', colors:['#000000','#ffffff','#FFF175']},
   {name:'Zeus',     colors:['#FFD700','#FFBF00','#1A1A00']},
   {name:'Verdigris', value:'verdigris', colors:['#C89A5A','#0F1714','#22342C']},
+  {name:'Outio',    colors:['#C9682E','#E8893F','#F6E7D8']},
 ];
 const _VALID_THEMES=new Set((_THEMES||[]).map(t=>t.value));
 const _VALID_SKINS=new Set((_SKINS||[]).map(s=>(s.value||s.name).toLowerCase()));
+// Embed : ?skin= / ?theme= dans l'URL imposent (et persistent) l'apparence, pour
+// que l'hôte (dashboard Outio) applique sa palette/mode. On écrit dans
+// localStorage AVANT que la logique de boot d'apparence ne le lise ; les valeurs
+// invalides retombent sur le défaut via _normalizeAppearance.
+(function(){
+  try{
+    var q=new URLSearchParams(location.search);
+    var s=q.get('skin'); if(s) localStorage.setItem('hermes-skin', String(s).toLowerCase());
+    var t=q.get('theme'); if(t) localStorage.setItem('hermes-theme', String(t).toLowerCase());
+  }catch(e){}
+})();
 const _LEGACY_THEME_MAP={
   slate:{theme:'dark',skin:'slate'},
   solarized:{theme:'dark',skin:'poseidon'},

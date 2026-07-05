@@ -107,6 +107,11 @@
   /* ── Skin: Mono (gray) ── */
   :root[data-skin="mono"]{--accent:#666666;--accent-hover:#555555;--accent-bg:rgba(102,102,102,0.08);--accent-bg-strong:rgba(102,102,102,0.15);--accent-text:#555555;}
   :root.dark[data-skin="mono"]{--accent:#CCCCCC;--accent-hover:#999999;--accent-bg:rgba(204,204,204,0.08);--accent-bg-strong:rgba(204,204,204,0.15);--accent-text:#CCCCCC;}
+  /* ── Skin: Outio (terracotta orange — palette Outio/Côte d'Ivoire) ──
+     Accent #C9682E (clair) / #E8893F (sombre). Forcé via ?skin=outio quand le
+     WebUI est embarqué dans le dashboard Outio, pour rester cohérent. */
+  :root[data-skin="outio"]{--accent:#C9682E;--accent-hover:#B25826;--accent-bg:rgba(201,104,46,0.08);--accent-bg-strong:rgba(201,104,46,0.15);--accent-text:#8A4520;}
+  :root.dark[data-skin="outio"]{--accent:#E8893F;--accent-hover:#F09A52;--accent-bg:rgba(232,137,63,0.08);--accent-bg-strong:rgba(232,137,63,0.15);--accent-text:#E8893F;}
   /* ── Skin: Graphite (neutral workbench) ──
      Full palette rewrite with restrained graphite surfaces, soft contrast,
      and neutral action chrome. Uses native system fonts so it stays local,
