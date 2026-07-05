@@ -209,6 +209,24 @@ def _log_stream_writeback_timings(
     return True
 
 
+def _registry_entry(registry, name):
+    """Return a ToolEntry by name across agent-runtime versions.
+
+    Newer hermes-agent builds expose ``ToolRegistry.get_entry(name)``; older
+    installed runtimes (e.g. the one under ~/.hermes/hermes-agent) only keep
+    the private ``_tools`` dict. The WebUI must not assume the newer method
+    exists — calling a missing ``get_entry`` raises AttributeError on the main
+    streaming turn path and aborts every chat. Fall back gracefully.
+    """
+    getter = getattr(registry, "get_entry", None)
+    if callable(getter):
+        return getter(name)
+    tools = getattr(registry, "_tools", None)
+    if isinstance(tools, dict):
+        return tools.get(name)
+    return None
+
+
 def _install_streaming_cronjob_profile_wrapper() -> None:
     """Wrap the agent cronjob tool so calls run under the streaming profile.
 
@@ -229,13 +247,13 @@ def _install_streaming_cronjob_profile_wrapper() -> None:
         logger.debug("streaming cronjob wrapper: tools registry unavailable", exc_info=True)
         return
 
-    entry = registry.get_entry("cronjob")
+    entry = _registry_entry(registry, "cronjob")
     if entry is None:
         try:
             import tools.cronjob_tools  # noqa: F401
         except Exception:
             logger.debug("streaming cronjob wrapper: cronjob tool import failed", exc_info=True)
-        entry = registry.get_entry("cronjob")
+        entry = _registry_entry(registry, "cronjob")
     if entry is None:
         logger.debug("streaming cronjob wrapper: cronjob tool not registered")
         return
@@ -258,19 +276,28 @@ def _install_streaming_cronjob_profile_wrapper() -> None:
 
     _profile_scoped_cronjob_handler.__dict__["_webui_streaming_profile_wrapper"] = True
     _profile_scoped_cronjob_handler.__dict__["_webui_original_handler"] = original_handler
-    registry.register(
-        name=entry.name,
-        toolset=entry.toolset,
-        schema=entry.schema,
-        handler=_profile_scoped_cronjob_handler,
-        check_fn=entry.check_fn,
-        requires_env=entry.requires_env,
-        is_async=entry.is_async,
-        description=entry.description,
-        emoji=entry.emoji,
-        max_result_size_chars=entry.max_result_size_chars,
-        dynamic_schema_overrides=entry.dynamic_schema_overrides,
-    )
+    # Swap the handler on the live ToolEntry in place rather than re-registering.
+    # Re-registering forces us to copy every ToolEntry field (max_result_size_chars,
+    # dynamic_schema_overrides, …) which newer agent runtimes added but older
+    # installed ones (~/.hermes/hermes-agent) lack — reading/passing them raises
+    # AttributeError/TypeError and aborts the turn. Mutating .handler is
+    # version-agnostic and achieves the exact same wrapping.
+    try:
+        entry.handler = _profile_scoped_cronjob_handler
+    except (AttributeError, TypeError):
+        # Extremely old/foreign registry with an immutable entry: fall back to
+        # re-registration with only the fields every register() signature has.
+        registry.register(
+            name=entry.name,
+            toolset=entry.toolset,
+            schema=entry.schema,
+            handler=_profile_scoped_cronjob_handler,
+            check_fn=entry.check_fn,
+            requires_env=entry.requires_env,
+            is_async=entry.is_async,
+            description=entry.description,
+            emoji=entry.emoji,
+        )
     _STREAMING_CRONJOB_WRAPPER_INSTALLED = True
 
 
@@ -7743,6 +7770,23 @@ def _run_agent_streaming(
                 _reasoning_config = parse_reasoning_effort(_effort)
             except Exception:
                 _reasoning_config = None
+
+            # Named providers declared under config.yaml `providers:` (e.g. a
+            # local Ollama proxy exposing :cloud models) are not always
+            # resolvable by hermes_cli.runtime_provider, which leaves
+            # resolved_api_key empty. run_agent then can't take its explicit-creds
+            # fast path (it requires BOTH api_key and base_url) and raises
+            # "Provider '<x>' is set in config.yaml but no API key was found".
+            # The CLI works because it reads model.api_key/base_url directly —
+            # mirror that here as a last-resort fallback when the session runs the
+            # profile's default provider.
+            if not resolved_api_key:
+                _model_cfg = (_cfg or {}).get("model") or {}
+                _cfg_provider = str(_model_cfg.get("provider") or "").strip().lower()
+                if _cfg_provider and _cfg_provider == str(resolved_provider or "").strip().lower():
+                    resolved_api_key = _model_cfg.get("api_key") or resolved_api_key
+                    if not resolved_base_url:
+                        resolved_base_url = _model_cfg.get("base_url") or resolved_base_url
 
             _agent_kwargs = dict(
                 model=resolved_model,
