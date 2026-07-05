@@ -23196,9 +23196,15 @@ function setLocale(lang) {
  * Server-persisted preference is applied later in loadSettingsPanel().
  */
 function loadLocale() {
+  // Priorité : ?lang= dans l'URL (ex. quand le WebUI est embarqué et que l'hôte
+  // veut imposer sa langue — dashboard Outio FR/EN) > préférence stockée >
+  // anglais. setLocale() persiste, donc le choix vaut aussi pour les vues
+  // suivantes ouvertes sans paramètre.
+  let urlLang = null;
+  try { urlLang = new URLSearchParams(location.search).get('lang'); } catch (_) {}
   let stored = null;
   try { stored = localStorage.getItem('hermes-lang'); } catch (_) {}
-  setLocale(resolvePreferredLocale(null, stored));
+  setLocale(resolvePreferredLocale(urlLang, stored));
 }
 
 /**
