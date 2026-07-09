@@ -2277,6 +2277,7 @@ const _SKINS=[
   {name:'Zeus',     colors:['#FFD700','#FFBF00','#1A1A00']},
   {name:'Verdigris', value:'verdigris', colors:['#C89A5A','#0F1714','#22342C']},
   {name:'Outio',    colors:['#C9682E','#E8893F','#F6E7D8']},
+  {name:'Outio Noir', value:'outio-noir', colors:['#E8893F','#1A1410','#000000']},
 ];
 const _VALID_THEMES=new Set((_THEMES||[]).map(t=>t.value));
 const _VALID_SKINS=new Set((_SKINS||[]).map(s=>(s.value||s.name).toLowerCase()));
