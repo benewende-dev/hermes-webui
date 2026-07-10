@@ -118,7 +118,9 @@
     --bg:#FBF8F4;--sidebar:#F2ECE3;--border:#ECE4D9;--border2:rgba(26,20,16,0.12);
     --text:#1A1410;--muted:#6E6258;--strong:#1A1410;--em:#6E6258;
     --surface:#FFFDFA;--topbar-bg:rgba(251,248,244,.98);--main-bg:rgba(255,253,250,0.5);
-    --accent:#C9682E;--accent-hover:#B25826;--accent-bg:rgba(201,104,46,0.08);--accent-bg-strong:rgba(201,104,46,0.15);--accent-text:#FFFFFF;
+    --surface-subtle:rgba(26,20,16,.025);--surface-subtle-hover:rgba(26,20,16,.045);
+    --border-subtle:rgba(26,20,16,.08);--border-muted:rgba(26,20,16,.12);
+    --accent:#C9682E;--accent-hover:#B25826;--accent-bg:rgba(201,104,46,0.08);--accent-bg-strong:rgba(201,104,46,0.15);--accent-text:#8A4520;
     --gold:#C9682E;--blue:#2563EB;--code-bg:#F2ECE3;--code-text:#8A4520;--code-inline-bg:rgba(26,20,16,0.06);--pre-text:#1A1410;
     --focus-ring:rgba(201,104,46,.35);--focus-glow:rgba(201,104,46,.1);
     --input-bg:rgba(26,20,16,.03);--hover-bg:rgba(26,20,16,.05);
@@ -128,7 +130,9 @@
     --bg:#0F0C0A;--sidebar:#251D16;--border:#332821;--border2:rgba(245,239,232,0.14);
     --text:#F5EFE8;--muted:#B3A596;--strong:#F5EFE8;--em:#B3A596;
     --surface:#1C1611;--topbar-bg:rgba(15,12,10,.98);--main-bg:rgba(28,22,17,0.5);
-    --accent:#E8893F;--accent-hover:#F09A52;--accent-bg:rgba(232,137,63,0.08);--accent-bg-strong:rgba(232,137,63,0.15);--accent-text:#1A1410;
+    --surface-subtle:rgba(245,239,232,.04);--surface-subtle-hover:rgba(245,239,232,.07);
+    --border-subtle:rgba(245,239,232,.10);--border-muted:rgba(245,239,232,.14);
+    --accent:#E8893F;--accent-hover:#F09A52;--accent-bg:rgba(232,137,63,0.08);--accent-bg-strong:rgba(232,137,63,0.15);--accent-text:#E8893F;
     --gold:#E8893F;--blue:#60A5FA;--code-bg:#251D16;--code-text:#E8893F;--code-inline-bg:rgba(245,239,232,0.08);--pre-text:#F5EFE8;
     --focus-ring:rgba(232,137,63,.35);--focus-glow:rgba(232,137,63,.1);
     --input-bg:rgba(245,239,232,.04);--hover-bg:rgba(245,239,232,.06);
@@ -142,8 +146,9 @@
     --bg:#000000;--sidebar:#080604;--border:#221A14;--border2:rgba(255,255,255,0.14);
     --text:#FFFFFF;--muted:#A89C90;--strong:#FFFFFF;--em:#A89C90;
     --surface:#0E0B08;--surface-subtle:#16110C;--surface-subtle-hover:#221A14;
+    --border-subtle:rgba(255,255,255,.08);--border-muted:rgba(255,255,255,.12);
     --topbar-bg:rgba(0,0,0,.98);--main-bg:rgba(14,11,8,0.5);
-    --accent:#E8893F;--accent-hover:#F09A52;--accent-bg:rgba(232,137,63,0.10);--accent-bg-strong:rgba(232,137,63,0.18);--accent-text:#000000;
+    --accent:#E8893F;--accent-hover:#F09A52;--accent-bg:rgba(232,137,63,0.10);--accent-bg-strong:rgba(232,137,63,0.18);--accent-text:#E8893F;
     --gold:#E8893F;--blue:#4ADE80;--code-bg:#16110C;--code-text:#E8893F;--code-inline-bg:rgba(255,255,255,0.06);--pre-text:#FFFFFF;
     --focus-ring:rgba(232,137,63,.4);--focus-glow:rgba(232,137,63,.12);
     --input-bg:rgba(255,255,255,.04);--hover-bg:rgba(255,255,255,.06);

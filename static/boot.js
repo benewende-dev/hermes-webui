@@ -2402,6 +2402,26 @@ function _applySkin(name){
   _setResolvedTheme(_resolvedThemeBaseDark);
 }
 
+// Embed live theme sync : quand l'user change de thème dans le dashboard Outio,
+// le parent (EmbedFrame) envoie l'apparence via postMessage — on l'applique à
+// chaud via _applySkin/_applyTheme, sans recharger l'iframe (supprime le flash).
+window.addEventListener('message',function(ev){
+  try{
+    const d=ev&&ev.data;
+    if(!d||d.source!=='outio'||d.type!=='appearance') return;
+    if(typeof d.skin==='string'&&d.skin){
+      const sk=d.skin.trim().toLowerCase();
+      localStorage.setItem('hermes-skin',sk);
+      _applySkin(sk);
+    }
+    if(typeof d.theme==='string'&&d.theme){
+      const th=d.theme.trim().toLowerCase();
+      localStorage.setItem('hermes-theme',th);
+      _applyTheme(th);
+    }
+  }catch(e){}
+});
+
 function _pickTheme(name){
   const currentSkin=localStorage.getItem('hermes-skin');
   const appearance=_normalizeAppearance(name,currentSkin);
