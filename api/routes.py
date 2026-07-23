@@ -11228,6 +11228,36 @@ def handle_get(handler, parsed) -> bool:
         handler.end_headers()
         return True
 
+    if parsed.path == "/sso":
+        # Récepteur SSO Outio : vérifie le jeton HMAC signé par le portail Outio
+        # puis ouvre une session WebUI locale (pas de saisie du mot de passe
+        # Hermes). L'isolation par utilisateur = une instance par tenant
+        # (option HERMES_WEBUI_SSO_ALLOWED_SUB). Voir api/auth_outio_sso.py.
+        from api.auth import create_session, set_auth_cookie
+        from api.auth_outio_sso import is_outio_sso_enabled, verify_outio_sso_token
+
+        if not is_outio_sso_enabled():
+            return j(handler, {"error": "Outio SSO not configured"}, status=404)
+        query = parse_qs(parsed.query or "")
+        token = str(query.get("token", [""])[0] or "").strip()
+        payload = verify_outio_sso_token(token) if token else None
+        if not payload:
+            return j(handler, {"error": "Invalid or expired SSO token"}, status=401)
+        cookie_val = create_session()
+        # Préserve les paramètres d'apparence (theme/skin/lang) ajoutés par l'iframe
+        # Outio — sinon la page post-SSO perdrait l'habillage Outio.
+        from urllib.parse import parse_qsl, urlencode
+        passthrough = [(k, v) for (k, v) in parse_qsl(parsed.query or "") if k != "token"]
+        location = "/?" + urlencode(passthrough) if passthrough else "/"
+        handler.send_response(302)
+        handler.send_header("Location", location)
+        handler.send_header("Cache-Control", "no-store")
+        _security_headers(handler)
+        set_auth_cookie(handler, cookie_val)
+        handler.send_header("Content-Length", "0")
+        handler.end_headers()
+        return True
+
     if parsed.path == "/api/auth/oidc/callback":
         from api.auth import create_session, set_auth_cookie
         from api.auth_oidc import OIDCAuthError, OIDCConfigError, complete_authorization_code_flow
