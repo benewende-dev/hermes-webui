@@ -47,17 +47,20 @@ MESSAGING_SOURCES = {
     'slack',
     'telegram',
     'weixin',
+    'matrix',
 }
 
 CLI_MIN_UNTITLED_MESSAGE_COUNT = 6
 CLI_MIN_UNTITLED_USER_MESSAGE_COUNT = 2
 
 SOURCE_LABELS = {
+    'acp': 'ACP',
     'api_server': 'API',
     'cli': 'CLI',
     'cron': 'Cron',
     'discord': 'Discord',
     'email': 'Email',
+    'kanban': 'Kanban',
     'wecom': 'WeCom',
     'wecom_callback': 'WeCom Callback',
     'slack': 'Slack',
@@ -67,6 +70,7 @@ SOURCE_LABELS = {
     'webhook': 'Webhook',
     'webui': 'WebUI',
     'weixin': 'Weixin',
+    'matrix': 'Matrix',
 }
 
 
@@ -81,7 +85,12 @@ def normalize_agent_session_source(raw_source: str | None) -> dict:
 
     if raw == 'webui':
         session_source = 'webui'
-    elif raw in {'cli', 'tui'}:
+    elif raw in {'acp', 'cli', 'tui'}:
+        # 'acp' (Agent Client Protocol adapter — Zed, external device bridges)
+        # is a local interactive agent client like the CLI/TUI: its sessions
+        # live only in state.db, so classifying it 'other' would leave them
+        # invisible in both sidebar buckets (webui skips the state.db
+        # projection; cli keeps only CLI-classified rows).
         session_source = 'cli'
     elif raw in MESSAGING_SOURCES:
         session_source = 'messaging'
@@ -89,6 +98,8 @@ def normalize_agent_session_source(raw_source: str | None) -> dict:
         session_source = 'cron'
     elif raw == 'webhook':
         session_source = 'webhook'
+    elif raw == 'kanban':
+        session_source = 'kanban'
     elif raw == 'tool':
         session_source = 'tool'
     elif raw == 'api_server':
@@ -212,7 +223,7 @@ def is_cli_session_row(row: dict) -> bool:
     # runner, never a writable WebUI/CLI session (#5307). Classify it non-CLI so
     # sidebar rows and every is_cli_session_row() consumer keep it out of the
     # CLI/writable treatment.
-    non_cli_sources = MESSAGING_SOURCES | {"cron", "webhook", "tool", "api", "api_server", "subagent"}
+    non_cli_sources = MESSAGING_SOURCES | {"cron", "webhook", "kanban", "tool", "api", "api_server", "subagent"}
     if {source, source_tag, raw_source, source_name, source_label} & non_cli_sources:
         return False
     if source == "messaging":
@@ -231,10 +242,10 @@ def is_cli_session_row(row: dict) -> bool:
     if source in {"external_agent", "external-agent"}:
         return True
     if (
-        source_tag in {"cli", "tui"}
-        or raw_source in {"cli", "tui"}
-        or source_name in {"cli", "tui"}
-        or source_label in {"cli", "tui"}
+        source_tag in {"acp", "cli", "tui"}
+        or raw_source in {"acp", "cli", "tui"}
+        or source_name in {"acp", "cli", "tui"}
+        or source_label in {"acp", "cli", "tui"}
     ):
         return True
 
@@ -270,13 +281,20 @@ def is_cli_session_row_visible(row: dict) -> bool:
     ):
         return True
 
-    if "tui" in {
+    interactive_sources = {
         _normalize_source_name(row.get("source")),
         _normalize_source_name(row.get("source_tag")),
         _normalize_source_name(row.get("raw_source")),
         _normalize_source_name(row.get("source_label")),
-    }:
+    }
+    if "tui" in interactive_sources:
         return True
+    if "acp" in interactive_sources:
+        # Like TUI rows, user-driven ACP sessions stay visible even when
+        # ended/untitled. Unlike TUI, an ACP connection can record only
+        # assistant/tool/system rows (e.g. a replayed or aborted turn), so
+        # require at least one user turn before surfacing the row.
+        return _count_user_turns(row) > 0
 
     if _has_cli_lineage(row):
         return True
