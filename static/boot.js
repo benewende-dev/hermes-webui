@@ -2705,6 +2705,7 @@ const _SKINS=[
   {name:'Zeus',     colors:['#FFD700','#FFBF00','#1A1A00']},
   {name:'Verdigris', value:'verdigris', colors:['#C89A5A','#0F1714','#22342C']},
   {name:'Outio',    colors:['#C9682E','#E8893F','#F6E7D8']},
+  {name:'Outio Noir', value:'outio-noir', colors:['#E8893F','#1A1410','#000000']},
 ];
 const _VALID_THEMES=new Set((_THEMES||[]).map(t=>t.value));
 const _VALID_SKINS=new Set((_SKINS||[]).map(s=>(s.value||s.name).toLowerCase()));
@@ -2828,6 +2829,26 @@ function _applySkin(name){
   else document.documentElement.dataset.skin=key;
   _setResolvedTheme(_resolvedThemeBaseDark);
 }
+
+// Embed live theme sync : quand l'user change de thème dans le dashboard Outio,
+// le parent (EmbedFrame) envoie l'apparence via postMessage — on l'applique à
+// chaud via _applySkin/_applyTheme, sans recharger l'iframe (supprime le flash).
+window.addEventListener('message',function(ev){
+  try{
+    const d=ev&&ev.data;
+    if(!d||d.source!=='outio'||d.type!=='appearance') return;
+    if(typeof d.skin==='string'&&d.skin){
+      const sk=d.skin.trim().toLowerCase();
+      localStorage.setItem('hermes-skin',sk);
+      _applySkin(sk);
+    }
+    if(typeof d.theme==='string'&&d.theme){
+      const th=d.theme.trim().toLowerCase();
+      localStorage.setItem('hermes-theme',th);
+      _applyTheme(th);
+    }
+  }catch(e){}
+});
 
 function _pickTheme(name){
   const currentSkin=localStorage.getItem('hermes-skin');
